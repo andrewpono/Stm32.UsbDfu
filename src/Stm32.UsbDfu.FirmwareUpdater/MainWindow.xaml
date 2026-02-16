@@ -1,0 +1,355 @@
+<Window x:Class="Anp.Stm32.UsbDfu.FirmwareUpdater.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:beh="clr-namespace:Anp.Stm32.UsbDfu.FirmwareUpdater.Behaviors"
+        xmlns:viewModels="clr-namespace:Anp.Stm32.UsbDfu.FirmwareUpdater.ViewModels"
+        mc:Ignorable="d"
+        Title="{Binding WindowTitle}" Icon="/stm32.ico"
+        Width="400"
+        MinWidth="300"
+        Height="360"
+        d:Height="500"
+        MinHeight="360"
+        ResizeMode="CanResize" 
+        
+        Background="{StaticResource PanelBackgroundBrush}"
+        
+        beh:WindowHeightDeltaBehavior.BaselineIsAdvanced="False"
+        beh:WindowHeightDeltaBehavior.IsAdvancedMode="{Binding IsAdvancedMode}"
+        beh:WindowHeightDeltaBehavior.Delta="240"
+        beh:WindowHeightDeltaBehavior.ClampToWorkArea="True"
+        
+        d:DataContext="{d:DesignInstance Type=viewModels:MainViewModel, IsDesignTimeCreatable=True}"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <Style x:Key="ComboBoxSelectOverlay" TargetType="TextBlock">
+            <Setter Property="Grid.ZIndex" Value="10"/>
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Visibility" Value="Hidden"/>
+            <Setter Property="Text" Value="-- Select Device --"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FontStyle" Value="Italic"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=SelectedItem}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Path=Items.Count}" Value="0">
+                    <Setter Property="Text" Value="-- No Devices Found --"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="TextboxFileOverlay" TargetType="TextBlock">
+            <Setter Property="Grid.ZIndex" Value="10"/>
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Visibility" Value="Hidden"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FontStyle" Value="Italic"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding FirmwareFilePath}" Value="">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FirmwareFilePath}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Menu -->
+        <Grid Grid.Row="0"  IsEnabled="{Binding IsNotBusy}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Menu Grid.Row="0" >
+                <MenuItem Header="_File">
+                    <MenuItem Header="_Open FW File..." Command="{Binding OpenFirmwareCommand}" ToolTip="Select a firmware file to write" />
+                    <MenuItem Header="Open _Settings Location" Command="{Binding OpenSettingsLocationCommand}" 
+                              ToolTip="Open the folder containing the settings XML file" />
+                    <Separator />
+                    <MenuItem Header="_Save Log..." Command="{Binding SaveLogCommand}" ToolTip="Save the current status log to a text file" />
+                </MenuItem>
+                <MenuItem Header="_Tools">
+                    <MenuItem Header="_Erase" Command="{Binding EraseCommand}" ToolTip="Erase device flash (mass erase)" />
+                    <MenuItem Header="_Reset" Command="{Binding ResetCommand}" ToolTip="Exit DFU mode / reset device" />
+                    <Separator />
+                    <MenuItem Header="Remove Read Protection" Command="{Binding RemoveReadProtectionCommand}" ToolTip="Removes read protection, erases all memory" />
+                    <Separator />
+                    <MenuItem Header="Show Device Properies" Command="{Binding ShowDevicePropertiesCommand}" ToolTip="Show selected DFU device properties" />
+                    <MenuItem Header="Show Memory Map" Command="{Binding ShowMemoryMapCommand}" ToolTip="Show memory map reported by the device as layouts" />
+                </MenuItem>
+                <MenuItem Header="_Options">
+                    <MenuItem Header="_Advanced Mode" IsCheckable="True" IsChecked="{Binding IsAdvancedMode}" 
+                              ToolTip="Show advanced options and event log" />
+                    <MenuItem Header="Enable _Read Memory" IsCheckable="True" IsChecked="{Binding IsReadEnabled}" 
+                              IsEnabled="{Binding IsAdvancedMode}" ToolTip="Enable Read Memory interface in advanced mode" />
+                    <Separator />
+                    <MenuItem Header="Enable _Watcher" IsCheckable="True" IsChecked="{Binding IsWatcherEnabled}" 
+                              ToolTip="Enable device watcher (runs discovery on timer to detect device changes)" />
+                    <Separator />
+                    <MenuItem Header="Enable _Mass Erase" IsCheckable="True" IsChecked="{Binding IsMassEraseEnabled}" 
+                              ToolTip="Enable single operation mass erase.&#x0a;Disable if it fails or unsupported, uses block-by-block erase then" />
+                    <Separator />
+                    <MenuItem Header="_USB Drivers" ItemsSource="{Binding BackendOptions}"
+                              ToolTip="Select USB drivers for device discovery. &#x0a;Uncheck all for Automatic.">
+                        <MenuItem.ItemContainerStyle>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="Header" Value="{Binding Name}" />
+                                <Setter Property="IsCheckable" Value="True" />
+                                <Setter Property="IsChecked" Value="{Binding IsSelected}" />
+                                <Setter Property="StaysOpenOnClick" Value="True" />
+                                <Setter Property="ToolTip" Value="{Binding Name, StringFormat='Enable {0} driver'}" />
+                            </Style>
+                        </MenuItem.ItemContainerStyle>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem StaysOpenOnClick="True" ToolTip="Maximum number of event log entries.">
+                        <MenuItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <AccessText Text="Max _Log Entries" VerticalAlignment="Center" />
+                                <TextBox Width="50" Text="{Binding MaxLogEntries}" Margin="6,0,0,0"
+                                         VerticalContentAlignment="Center" ToolTip="Maximum number of event log entries"/>
+                            </StackPanel>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
+            </Menu>
+        </Grid>
+
+        <!-- Device Selection -->
+        <GroupBox Header="Device" Grid.Row="1" Margin="0,6,0,0" IsEnabled="{Binding IsNotBusy}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="DeviceComboBox" Grid.Row="1" Margin="5" ItemsSource="{Binding DeviceList}" SelectedItem="{Binding SelectedDevice}" 
+                      DisplayMemberPath="DisplayName" ToolTip="Select a connected STM32 DFU device">
+                    <ComboBox.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="Properties..." Command="{Binding ShowDevicePropertiesCommand}" ToolTip="Show properties for the selected device" />
+                            <MenuItem Header="Refresh" Command="{Binding RefreshDevicesCommand}" ToolTip="Re-scan for DFU devices" />
+                        </ContextMenu>
+                    </ComboBox.ContextMenu>
+                </ComboBox>
+                <TextBlock DataContext="{Binding ElementName=DeviceComboBox}" Padding="5,0" Style="{StaticResource ComboBoxSelectOverlay}"/>
+                <Button Grid.Column="1" Content="&#x27f3;" Padding="2,0" Margin="5" FontSize="18" FontFamily="Arial"                
+                        Command="{Binding RefreshDevicesCommand}" ToolTip="Re-scan for DFU devices" >
+                </Button>
+            </Grid>
+        </GroupBox>
+
+        <!-- Firmware File -->
+        <GroupBox Grid.Row="2" Header="Firmware File" Margin="0,6,0,0" ToolTip="Firmware file selection">
+            <Grid Margin="5" IsEnabled="{Binding IsNotBusy}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0">
+                    <TextBox Text="{Binding FirmwareFilePath, UpdateSourceTrigger=PropertyChanged}"
+                             AllowDrop="True" beh:FileDropBehavior.FileDropCommand="{Binding FirmwareFileDroppedCommand}"
+                             ToolTip="Firmware file path (drag and drop accepted)" />
+                    <TextBlock Text="-- Select FW file --" Foreground="#FF8A8A8A" Margin="5,0,0,0"
+                               Style="{StaticResource TextboxFileOverlay}" />
+                </Grid>
+
+                <Button Grid.Column="1" Content="&#x2026;" Padding="4,0,4,0" Margin="10,0,0,0" FontFamily="Arial"
+                        Command="{Binding OpenFirmwareCommand}" ToolTip="Browse for a firmware file" />
+            </Grid>
+        </GroupBox>
+
+        <!-- Write / Update -->
+        <GroupBox Grid.Row="3" Header="Write" Margin="0,6,0,0" IsEnabled="{Binding IsNotBusy}">
+            <Grid Margin="6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="1" Grid.RowSpan="2" Content="_Update" Padding="6" MinWidth="60" 
+                        Style="{StaticResource PrimaryButton}" d:Command="{x:Null}"
+                        Command="{Binding UpdateCommand}" ToolTip="Start firmware update" />
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <CheckBox Grid.Column="0" Content="Erase All Flash" IsChecked="{Binding EraseAllFlash}" Margin="0,0,14,0"                            
+                              ToolTip="Erase the entire flash before writing (vs only blocks needed)" />
+
+                    <CheckBox Grid.Column="1" Content="Verify" IsChecked="{Binding VerifyAfterWrite}" Margin="0,0,14,0"
+                              ToolTip="Verify flash after writing" />
+
+                    <CheckBox Grid.Column="2" Content="Reset" IsChecked="{Binding ResetAfterWrite}" Margin="0,0,14,0"
+                              ToolTip="Exit DFU mode after successful update" />
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,10,0,0" d:Visibility="Visible"
+                      Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+
+                    <Label Grid.Column="0" Content="Start Address:" VerticalAlignment="Center" Margin="0,2,6,2" 
+                           VerticalContentAlignment="Center" Padding="0" />
+                    
+                    <!--First stack panel adds filler space after the border, allowing text box to fit the contents-->
+                    <StackPanel Orientation="Horizontal" Grid.Column="1">
+                        <Border BorderBrush="Gray" BorderThickness="0.5" Margin="0,0,6,0" VerticalAlignment="Center"
+                                Visibility="{Binding OverrideStartAddress, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" 
+                                    Visibility="{Binding OverrideStartAddress, Converter={StaticResource BoolToVis}}">
+                                <Label Content="0x" VerticalAlignment="Center" Margin="2,0,0,0" Padding="0" Background="White" />
+                                <TextBox MinWidth="60" Margin="0,1" MaxLength="8" BorderBrush="{x:Null}" BorderThickness="0"
+                                     Text="{Binding WriteStartAddressHex, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                                     IsEnabled="{Binding OverrideStartAddress}"
+                                     beh:HexInputBehavior.IsEnabled="True"
+                                     ToolTip="Start address for writing (hex). Enabled when Override is checked">
+                                    <TextBox.ContextMenu>
+                                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                            <MenuItem Header="Reset to Default" Command="{Binding ResetWriteStartAddressCommand}" ToolTip="Reset to 0x08000000" />
+                                        </ContextMenu>
+                                    </TextBox.ContextMenu>
+                                </TextBox>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    
+                    <Label Grid.Column="1" Content="Auto" VerticalAlignment="Center" Padding="0" 
+                             Visibility="{Binding OverrideStartAddress, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+
+                    <CheckBox Grid.Column="2" IsChecked="{Binding OverrideStartAddress}" Margin="5,0,0,0"  VerticalContentAlignment="Center"
+                              ToolTip="Enable custom start address,&#x0a;else device's reported flash start address is used" >
+                        <!--Labels text is not aligning well with the checkbox content, replace with the label to align-->
+                        <Label Content="Override" Margin="-5,0" />
+                    </CheckBox>
+                </Grid>
+            </Grid>
+        </GroupBox>
+
+        <!-- Advanced interface -->
+        <Grid Grid.Row="4" Margin="0,5,0,0" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" 
+              d:Visibility="Visible">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition/>
+            </Grid.RowDefinitions>
+
+            <!-- Read Memory -->
+            <GroupBox Header="Read" Grid.Row="0" Margin="0,0,0,0" d:Visibility="Visible" d:Margin="0,6,0,0"
+                    IsEnabled="{Binding IsNotBusy}" Visibility="{Binding IsReadEnabled, Converter={StaticResource BoolToVis}}">
+                <Grid Margin="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Label Grid.Column="0" Content="Start Address:" VerticalAlignment="Center" Margin="0,2,6,2" 
+                            VerticalContentAlignment="Center" Padding="0" />
+                    <Border Grid.Column="1" BorderBrush="Gray" BorderThickness="0.5" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Width="Auto">
+                            <Label Content="0x" VerticalAlignment="Center" Margin="2,0,0,0"  Padding="0" Background="White" />
+                            <TextBox MinWidth="60" BorderThickness="0" Margin="0,1" MaxLength="8"
+                                    Text="{Binding ReadStartAddressHex, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                                    beh:HexInputBehavior.IsEnabled="True" ToolTip="Start address for reading (hex)">
+                                <TextBox.ContextMenu>
+                                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                        <MenuItem Header="Reset to Default" Command="{Binding ResetReadStartAddressCommand}" 
+                                                  ToolTip="Reset to 0x08000000" />
+                                    </ContextMenu>
+                                </TextBox.ContextMenu>
+                            </TextBox>
+                        </StackPanel>
+                    </Border>
+
+                    <Label Grid.Column="2" Content="Size:" VerticalAlignment="Center" Margin="5,0,0,0" />
+                    <TextBox Grid.Column="3" Margin="0,0,12,0" MinWidth="60" VerticalAlignment="Center" MaxLength="7"
+                        Text="{Binding ReadSizeText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                        Padding="0.5" ToolTip="Number of bytes to read (decimal)" />
+
+                    <Button Grid.Column="5" Content="_Read" Padding="14,4" MinWidth="60"
+                            Command="{Binding ReadMemoryCommand}"
+                            ToolTip="Read the specified memory range and save as a .bin file" />
+                </Grid>
+            </GroupBox>
+
+            <!-- Status Log -->
+            <GroupBox Header="Log" Grid.Row="1" >
+                <Grid Margin="0,6,0,0">
+                    <ListBox ItemsSource="{Binding LogEntries}" MinHeight="160" BorderThickness="0"
+                             SelectionMode="Extended" beh:AutoScrollToBottomBehavior.IsEnabled="True"
+                             beh:CopySelectedItemsBehavior.Command="{Binding CopySelectedLogCommand}"
+                             beh:DeselectOnEmptyClickBehavior.IsEnabled="True">
+                        <ListBox.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="Copy" ToolTip="Copy selected status messages to clipboard" 
+                                          Command="{Binding CopySelectedLogCommand}" InputGestureText="Ctrl+C"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <MenuItem Header="Clear" ToolTip="Clear all status messages" Command="{Binding ClearLogCommand}"  InputGestureText="Del"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                        <ListBox.InputBindings>
+                            <KeyBinding Key="Delete" Command="{Binding ClearLogCommand}" />
+                        </ListBox.InputBindings>
+                    </ListBox>
+                </Grid>
+            </GroupBox>
+        </Grid>
+
+        <!-- Overlay -->
+        <GroupBox Header="Status" Grid.Row="4" Padding="6,0" VerticalAlignment="Stretch" 
+                  d:Visibility="Visible"
+                  Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}, ConverterParameter=invert}"
+                  ToolTip="Last status (basic mode)">
+
+            <Label Content="{Binding ProgressStage}" d:Content="Status" VerticalContentAlignment="Center"
+                   FontWeight="Bold" FontSize="14" Foreground="DarkBlue"/>
+        </GroupBox>
+
+        <!-- Progress -->
+        <Grid Grid.Row="5" Margin="0,10,0,0" >
+            <ProgressBar Height="22" Minimum="0"
+                         Maximum="{Binding ProgressMaximum}"
+                         Value="{Binding ProgressValue, Mode=OneWay}"
+                         IsIndeterminate="{Binding IsProgressIndeterminate}" />
+
+            <TextBlock Text="{Binding ProgressMessage}" HorizontalAlignment="Center" 
+                       VerticalAlignment="Center" FontWeight="SemiBold" />
+        </Grid>
+    </Grid>
+</Window>

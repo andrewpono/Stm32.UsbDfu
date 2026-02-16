@@ -1,0 +1,14 @@
+# Test output directory
+testoutput/
+
+# Test artifacts
+*.bin
+*.tmp
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# IDE files
+*.swp
+*~

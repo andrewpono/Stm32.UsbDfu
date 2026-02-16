@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net48;netstandard2.0;net8.0</TargetFrameworks>
+
+    <MajorVersion>1</MajorVersion>
+    <MinorVersion>0</MinorVersion>
+    <PatchVersion>0</PatchVersion>
+    <!-- i.e. -beta.1 or empty -->
+    <PreReleaseSuffix></PreReleaseSuffix>
+
+    <!-- NuGet & informational version (SemVer) -->
+    <Version>$(MajorVersion).$(MinorVersion).$(PatchVersion)$(PreReleaseSuffix)</Version>
+    <!-- Binary compatibility version: keep stable for whole major -->
+    <AssemblyVersion>$(MajorVersion).0.0.0</AssemblyVersion>
+    <!-- File / diagnostic version (Windows “File version”) -->
+    <FileVersion>$(MajorVersion).$(MinorVersion).$(PatchVersion).0</FileVersion>
+    <!-- Prevent SourceLink/SDK from appending +commitHash to the product version
+         shown in Windows file properties. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <LangVersion>7.3</LangVersion>
+    <RootNamespace>Anp.Stm32.UsbDfu</RootNamespace>
+    <AssemblyName>Stm32.UsbDfu</AssemblyName>
+
+    <!-- Generate XML documentation output; all public APIs should be documented. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <ProduceReferenceAssembly>True</ProduceReferenceAssembly>
+    <Authors>Andrew Pono</Authors>
+    <PackageIcon>stm32_icon_128.png</PackageIcon>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <EnableNETAnalyzers>True</EnableNETAnalyzers>
+    <Description>Multiplatform .NET library for STM32 USB DFU/DFUse operations — device discovery, firmware update, memory read/write/erase, and DFUse memory layout parsing. Supports WinUSB, STTub30 (legacy), and libusb backends.</Description>
+    <PackageTags>stm32;dfu;dfuse;firmware;firmware-update;usb;winusb;libusb;sttub30;stm32f4;stm32f1;stm32f7;stm32h7;embedded;microcontroller;flash;bootloader;otg;device-firmware-update</PackageTags>
+    <RepositoryUrl>https://github.com/andrewpono/Stm32.UsbDfu</RepositoryUrl>
+    <Copyright>2026 Andrew Pono</Copyright>
+    <Title>STM32 USB DFU/DFUse Library for .NET</Title>
+    <EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <PropertyGroup>
+    <DebugType>embedded</DebugType>
+    <PackageId>Anp.$(AssemblyName)</PackageId>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="stm32_icon_128.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+</Project>
