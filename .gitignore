@@ -399,3 +399,7 @@ FodyWeavers.xsd
 
 # Claude Code
 .claude/
+
+# Hand-written P/Invoke source — un-ignore so the generic Visual Studio
+# "Win32/" build-output rule above doesn't swallow real source files.
+!src/Stm32.UsbDfu/Interop/Win32/
